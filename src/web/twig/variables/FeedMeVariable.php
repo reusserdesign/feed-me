@@ -9,6 +9,7 @@ use craft\feedme\helpers\FieldHelper;
 use craft\feedme\models\FeedModel;
 use craft\feedme\Plugin;
 use craft\fieldlayoutelements\assets\AltField;
+use craft\fields\Assets;
 use craft\fields\BaseRelationField;
 use craft\fields\Categories;
 use craft\fields\Checkboxes;
@@ -243,6 +244,7 @@ class FeedMeVariable extends ServiceLocator
         $matchAttributes = [];
 
         $feedMeField = match ($className) {
+            Assets::class => \craft\feedme\fields\Assets::class,
             Categories::class => \craft\feedme\fields\Categories::class,
             Entries::class => \craft\feedme\fields\Entries::class,
             Users::class => \craft\feedme\fields\Users::class,

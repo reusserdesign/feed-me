@@ -40,14 +40,20 @@
     <div class="element-match assets-matching">
         <span>{{ 'Data provided for this asset is:'|t('feed-me') }}</span>
 
+        {% set matchAttributes = [
+            { value: 'filename', label: 'Filename'|t('feed-me') },
+            { value: 'id', label: 'ID'|t('feed-me') },
+        ] %}
+
+        {% if field is defined and field is not empty %}
+            {% set matchAttributes = matchAttributes|merge(craft.feedme.getRelationFieldMatchOptions(className(field), feed, field)) %}
+        {% endif %}
+
         {{ forms.selectField({
             name: 'options[match]',
             class: '',
             value: hash_get(feed.fieldMapping, optionsPath ~ '.match') ?: '',
-            options: [
-                { value: 'filename', label: 'Filename'|t('feed-me') },
-                { value: 'id', label: 'ID'|t('feed-me') },
-            ],
+            options: matchAttributes,
         }) }}
     </div>
 

@@ -12,8 +12,11 @@ use craft\feedme\base\FieldInterface;
 use craft\feedme\events\AssetFilenameEvent;
 use craft\feedme\helpers\AssetHelper;
 use craft\feedme\helpers\DataHelper;
+use craft\feedme\helpers\FieldHelper;
+use craft\feedme\models\FeedModel;
 use craft\feedme\Plugin;
 use craft\fields\Assets as AssetsField;
+use craft\fields\BaseRelationField;
 use craft\helpers\Db;
 use craft\helpers\Json;
 use craft\helpers\StringHelper;
@@ -212,8 +215,12 @@ class Assets extends Field implements FieldInterface
 
                 if ($match === 'id') {
                     $criteria['id'] = $dataValue;
-                } else {
+                } elseif ($match === 'filename' || $match === '' || isset($urlsToUpload[$key])) {
+                    // URLs being uploaded are always matched by their filename
                     $criteria['filename'] = $filename;
+                } else {
+                    // a custom field on the asset (e.g. an imported ID), matched against the data as-is
+                    $criteria[$match] = DataHelper::prepValueForElementMatch($dataValue);
                 }
 
                 $criteria['includeSubfolders'] = true;
@@ -295,4 +302,36 @@ class Assets extends Field implements FieldInterface
 
         return $foundElements;
     }
+
+    /**
+     * Returns the custom fields an Assets field's data can be matched on: the fields of the volumes it allows
+     * (every volume when it allows all of them) that can serve as a unique identifier.
+     *
+     * @param FeedModel $feed
+     * @param BaseRelationField|null $field
+     * @return array
+     */
+    public static function getMatchFields(FeedModel $feed, ?BaseRelationField $field = null): array
+    {
+        $sources = $field?->sources ?? '*';
+        $volumes = Craft::$app->getVolumes()->getAllVolumes();
+
+        if (is_array($sources)) {
+            $uids = [];
+            foreach ($sources as $source) {
+                if (str_starts_with($source, 'volume:')) {
+                    $uids[] = substr($source, 7);
+                }
+            }
+            $volumes = array_filter($volumes, fn($volume) => in_array($volume->uid, $uids, true));
+        }
+
+        $allowedFields = [];
+        foreach ($volumes as $volume) {
+            $allowedFields = [...$allowedFields, ...$volume->getFieldLayout()->getCustomFields()];
+        }
+
+        return array_filter($allowedFields, fn($field) => FieldHelper::fieldCanBeUniqueId($field));
+    }
+
 }
